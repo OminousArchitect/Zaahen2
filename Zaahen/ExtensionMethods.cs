@@ -117,6 +117,38 @@ namespace Zaahen
 			return value;
 		}
 		
+		/// Sets up a hitboxgroup with passed in transforms as hitboxes
+		/// <param name="hitBoxGroupName">name that is used by melee or other overlapattacks</param>
+		/// <param name="hitBoxTransforms">the transforms to be used in this hitboxgroup</param>
+		public static void SetupHitBoxGroup(GameObject prefab, string hitBoxGroupName, params Transform[] hitBoxTransforms)
+		{
+			List<HitBox> hitBoxes = new List<HitBox>();
+
+			foreach (Transform i in hitBoxTransforms)
+			{
+				if (i == null)
+				{
+					log.LogError($"Error setting up hitboxGroup for {hitBoxGroupName}: hitbox transform was null");
+					continue;
+				}
+				HitBox hitBox = i.gameObject.AddComponent<HitBox>();
+				i.gameObject.layer = LayerIndex.projectile.intVal;
+				hitBoxes.Add(hitBox);
+			}
+
+			if(hitBoxes.Count == 0)
+			{
+				log.LogError($"No hitboxes were set up. aborting setting up hitboxGroup for {hitBoxGroupName}");
+				return;
+			}
+
+			HitBoxGroup hitBoxGroup = prefab.AddComponent<HitBoxGroup>();
+
+			hitBoxGroup.hitBoxes = hitBoxes.ToArray();
+
+			hitBoxGroup.groupName = hitBoxGroupName;
+		}
+		
 		public static EffectComponent EffectWithSound(this GameObject gameObject, string soundName)
 		{
 			var comp = gameObject.GetComponent<EffectComponent>();

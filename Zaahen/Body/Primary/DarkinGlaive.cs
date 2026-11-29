@@ -6,117 +6,112 @@ using UnityEngine.Networking;
 using Zaahen.Body.OtherStates;
 
 namespace Zaahen.Body.Primary;
-public class DarkinGlaiveState : BasicMeleeAttack, SteppedSkillDef.IStepSetter
+
+public class DarkinGlaiveState : BaseZaahenState
 {
-	public int step;
-	public float bloom;
-	public static float recoilAmplitude = 1f;
-	public static float baseDurationBeforeInterruptable = 0.55f;
-	public static float comboFinisherhitPauseDuration = 0.12f;
-	public static float comboFinisherDamageCoefficient = 4f;
-	public static float comboFinisherBloom = 0.3f;
-	public static float comboFinisherBaseDurationBeforeInterruptable = 1f;
-	public static string slash1Sound;
-	public static string slash3Sound;
-	private string animationStateName;
-	private float durationBeforeInterruptable;
-	private bool hasGrantedBuff;
-	private bool isComboFinisher => step == 2;
+    internal float hitPauseDuration;
+    internal float hopVelocity = 1f;
+    internal string animParameter = "Slash.playbackRate";
+    internal float hitPauseTimer;
+    internal bool isInHitPause;
+    internal BaseState.HitStopCachedState hitStopCachedState;
+    internal Animator animator;
+    internal float stopwatch;
+    internal OverlapAttack attack;
+    internal bool hitCallback;
+    internal float theDamage;
+    internal GameObject hitEffectPrefab;
+    internal HitBoxGroup hitBoxGroup;
+    internal DamageType damageType = DamageType.Generic;
+    internal DamageColorIndex damageColor = DamageColorIndex.Default;
+    internal Vector3 forceVector = Vector3.back * 100;
+    internal float attackStopwatch;
+    internal int maximumOverlapTargets = 100;
+    
+    private float duration;
+    private float baseDuration = 0.65f;
+    private float meleeDamage = 2.1f; 
+    private float minimumSwingDelay = 0.25f;
+    private Transform modelTransform;
+    private GameObject hitEffect;
+    private static bool hasAttacked;
+    private string RightHand = "hand.r";
+    private string LeftHand = "hand.l";
+    private static bool slashed;
+        
+    public override void OnEnter()
+    {
+        base.OnEnter();
+        animator = base.GetModelAnimator();
+        modelTransform = base.GetModelTransform();
+        isInHitPause = false;
+        StartAimMode();
+        hitPauseDuration = EntityStates.Merc.GroundLight.hitPauseDuration / base.attackSpeedStat;
+        duration = baseDuration / base.attackSpeedStat;
+        theDamage = meleeDamage;
+        animParameter = "Slash.playbackRate";
+        hitEffectPrefab = hitEffect;
+        hitBoxGroup = modelTransform.GetComponent<HitBoxGroup>();
+        
+        attack = NewOverlapAttack();
+    }
+        
+    internal OverlapAttack NewOverlapAttack()
+    {
+        var attack = new OverlapAttack();
+        attack.procChainMask = default(ProcChainMask);
+        attack.procCoefficient = 1.1f;
+        attack.attacker = base.gameObject;
+        attack.inflictor = base.gameObject;
+        attack.teamIndex = base.characterBody.teamComponent.teamIndex;
+        attack.damage = base.characterBody.damage * theDamage;
+        attack.forceVector = forceVector; // what is this?
+        attack.hitEffectPrefab = this.hitEffectPrefab;
+        attack.isCrit = base.characterBody.RollCrit();
+        attack.damageColorIndex = damageColor;
+        attack.damageType = DamageTypeCombo.Generic;
+        attack.maximumOverlapTargets = 100;
+        attack.hitBoxGroup = hitBoxGroup;
+        return attack;
+    }
 
-	void SteppedSkillDef.IStepSetter.SetStep(int i)
-	{
-		step = i;
-	}
-
-	public override void OnEnter()
-	{
-		if (isComboFinisher)
-		{
-			//swingEffectPrefab = comboFinisherSwingEffectPrefab;
-			hitPauseDuration = comboFinisherhitPauseDuration;
-			damageCoefficient = comboFinisherDamageCoefficient;
-			bloom = comboFinisherBloom;
-		}
-
-		base.OnEnter();
-		base.characterDirection.forward = GetAimRay().direction;
-		durationBeforeInterruptable = (isComboFinisher
-			? (comboFinisherBaseDurationBeforeInterruptable / attackSpeedStat)
-			: (baseDurationBeforeInterruptable / attackSpeedStat));
-	}
-
-	public override void AuthorityModifyOverlapAttack(OverlapAttack overlapAttack)
-	{
-		base.AuthorityModifyOverlapAttack(overlapAttack);
-		overlapAttack.damageType.damageSource = DamageSource.Primary;
-	}
-
-	public override void PlayAnimation()
-	{
-		animationStateName = "";
-		string soundString = null;
-		switch (step)
-		{
-			case 0:
-				animationStateName = "Slash1";
-				soundString = slash1Sound;
-				break;
-			case 1:
-				animationStateName = "Slash2";
-				soundString = slash1Sound;
-				break;
-			case 2:
-				animationStateName = "Slash3";
-				soundString = slash3Sound;
-				break;
-		}
-
-		float num = Mathf.Max(duration, 0.2f);
-		PlayCrossfade("Gesture, Additive", animationStateName, "Slash.playbackRate", num, 0.05f);
-		PlayCrossfade("Gesture, Override", animationStateName, "Slash.playbackRate", num, 0.05f);
-		Util.PlaySound(soundString, base.gameObject);
-	}
-
-	public override void OnMeleeHitAuthority()
-	{
-		base.OnMeleeHitAuthority();
-		base.characterBody.AddSpreadBloom(bloom);
-		if (!hasGrantedBuff && isComboFinisher)
-		{
-			hasGrantedBuff = true;
-			base.characterBody.AddTimedBuffAuthority(RoR2Content.Buffs.CrocoRegen.buffIndex, 0.5f);
-		}
-	}
-
-	public override void BeginMeleeAttackEffect()
-	{
-		swingEffectMuzzleString = animationStateName;
-		AddRecoil(-0.1f * recoilAmplitude, 0.1f * recoilAmplitude, -1f * recoilAmplitude, 1f * recoilAmplitude);
-		base.BeginMeleeAttackEffect();
-	}
-
-	public override void OnSerialize(NetworkWriter writer)
-	{
-		base.OnSerialize(writer);
-		writer.Write((byte)step);
-	}
-
-	public override void OnDeserialize(NetworkReader reader)
-	{
-		base.OnDeserialize(reader);
-		step = reader.ReadByte();
-	}
-
-	public override InterruptPriority GetMinimumInterruptPriority()
-	{
-		if (!(base.fixedAge < durationBeforeInterruptable))
-		{
-			return InterruptPriority.Skill;
-		}
-		return InterruptPriority.PrioritySkill;
-	}
+    public override void FixedUpdate()
+    {
+        base.FixedUpdate();
+        this.hitPauseTimer -= Time.fixedDeltaTime;
+        if (hitCallback)
+        {
+            if (!this.isInHitPause)
+            {
+                if (!base.isGrounded)
+                {
+                    base.SmallHop(base.characterMotor, hopVelocity);
+                }
+                hitStopCachedState = base.CreateHitStopCachedState(base.characterMotor, this.animator, animParameter);
+                hitPauseTimer = this.hitPauseDuration / this.attackSpeedStat;
+                isInHitPause = true;
+            }
+        }
+        base.ConsumeHitStopCachedState(this.hitStopCachedState, base.characterMotor, this.animator);
+        this.isInHitPause = false;
+        if (!isInHitPause)
+        {
+            attackStopwatch += Time.fixedDeltaTime;
+            stopwatch += Time.fixedDeltaTime;
+            if (animator)
+            {
+                animator.speed = 1;
+            }
+        }
+        else
+        {
+            if (animator)
+            {
+                animator.speed = 0;
+            }
+        }
+    }
 }
-
 
 public class DarkinGlaive : Concentric, ISkill
 {

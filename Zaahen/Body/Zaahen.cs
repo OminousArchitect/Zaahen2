@@ -93,6 +93,12 @@ namespace Zaahen.Body
 			// this might be why the client player was dying for hosts
 			modelHurtBoxGroup.mainHurtBox = mainHurtBoxComponent;
 
+			var primaryHitboxObject = model.transform.Find("PrimaryHitbox").gameObject;
+			var primaryHitbox = primaryHitboxObject.AddComponent<HitBox>();
+			
+			var hitBoxGroup = model.AddComponent<HitBoxGroup>();
+			hitBoxGroup.hitBoxes = new[] { primaryHitbox };
+			
 			return model;
 		}
 
