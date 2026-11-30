@@ -96,8 +96,9 @@ namespace Zaahen.Body
 			var primaryHitboxObject = model.transform.Find("PrimaryHitbox").gameObject;
 			var primaryHitbox = primaryHitboxObject.AddComponent<HitBox>();
 			
-			var hitBoxGroup = model.AddComponent<HitBoxGroup>();
-			hitBoxGroup.hitBoxes = new[] { primaryHitbox };
+			var primaryHitBoxGroup = model.AddComponent<HitBoxGroup>();
+			primaryHitBoxGroup.groupName = "PrimaryGroup";
+			primaryHitBoxGroup.hitBoxes = new[] { primaryHitbox };
 			
 			return model;
 		}
