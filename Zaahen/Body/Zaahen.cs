@@ -93,13 +93,25 @@ namespace Zaahen.Body
 			// this might be why the client player was dying for hosts
 			modelHurtBoxGroup.mainHurtBox = mainHurtBoxComponent;
 
-			var primaryHitboxObject = model.transform.Find("PrimaryHitbox").gameObject;
+			var primaryHitboxObject = model.transform.Find("PrimaryHitbox").gameObject; //todo this is where hitboxes are set up
 			var primaryHitbox = primaryHitboxObject.AddComponent<HitBox>();
-			
 			var primaryHitBoxGroup = model.AddComponent<HitBoxGroup>();
 			primaryHitBoxGroup.groupName = "PrimaryGroup";
 			primaryHitBoxGroup.hitBoxes = new[] { primaryHitbox };
 			
+			
+			var q3hitboxObject = model.transform.Find("Primary3Hitbox").gameObject;
+			var q3hitbox = q3hitboxObject.AddComponent<HitBox>();
+			var q3HitBoxGroup = model.AddComponent<HitBoxGroup>();
+			q3HitBoxGroup.groupName = "Q3Group";
+			q3HitBoxGroup.hitBoxes = new[] { q3hitbox };
+
+			var secondaryHitboxObject = model.transform.Find("SecondaryHitbox").gameObject;
+			var secondaryHitbox = secondaryHitboxObject.AddComponent<HitBox>();
+			var secondaryHitboxGroup = model.AddComponent<HitBoxGroup>();
+			secondaryHitboxGroup.groupName = "SecondaryGroup";
+			secondaryHitboxGroup.hitBoxes = new[] { secondaryHitbox };
+
 			return model;
 		}
 
@@ -130,7 +142,7 @@ namespace Zaahen.Body
 			bodyComponent.baseNameToken = tokenPrefix + "NAME";
 			bodyComponent.subtitleNameToken = tokenPrefix + "SUBTITLE";
 			bodyComponent.bodyColor = Colors.twinsLightColor;
-			bodyComponent.portraitIcon = await LoadAsset<Texture>("zaahenassets:zaahenportraiticon");
+			bodyComponent.portraitIcon = await LoadAsset<Texture>("zaahenassets:LobbyIcon 1");
 			bodyComponent._defaultCrosshairPrefab =
 				await LoadAsset<GameObject>("RoR2/Base/Croco/CrocoCrosshair.prefab");
 

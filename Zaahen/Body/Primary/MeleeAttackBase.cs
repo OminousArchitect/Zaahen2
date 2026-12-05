@@ -6,31 +6,26 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
+using Zaahen.Body.OtherStates;
 
 namespace Zaahen.Body.Primary
 {
-    public abstract class MeleeAttackBase : BaseSkillState, SteppedSkillDef.IStepSetter
+    public abstract class MeleeAttackBase : BaseZaahenState, SteppedSkillDef.IStepSetter
     {
         public int swingIndex;
-
         protected string hitboxGroupName = "SwordGroup";
-
         protected DamageTypeCombo damageType = DamageType.Generic;
         protected float damageCoefficient = 3.5f;
         protected float procCoefficient = 1f;
         protected float pushForce = 300f;
         protected Vector3 bonusForce = Vector3.zero;
         protected float baseDuration = 1f;
-
         protected float attackStartPercentTime = 0.2f;
         protected float attackEndPercentTime = 0.4f;
-
         protected float earlyExitPercentTime = 0.4f;
-
         protected float hitStopDuration = 0.012f;
         protected float attackRecoil = 0.75f;
         protected float hitHopVelocity = 4f;
-
         protected string swingSoundString = "";
         protected string hitSoundString = "";
         protected string muzzleString = "SwingCenter";
@@ -49,6 +44,8 @@ namespace Zaahen.Body.Primary
         protected Animator animator;
         private HitStopCachedState hitStopCachedState;
         private Vector3 storedVelocity;
+
+        public bool isFinalSwing;
 
         public override void OnEnter()
         {
@@ -92,6 +89,7 @@ namespace Zaahen.Body.Primary
             {
                 RemoveHitstop();
             }
+            log.LogDebug($"Finalswing is {isFinalSwing}");
             base.OnExit();
         }
 
@@ -121,7 +119,7 @@ namespace Zaahen.Body.Primary
         {
             if (!inHitPause && hitStopDuration > 0f)
             {
-                storedVelocity = characterMotor.velocity;
+                storedVelocity = (characterMotor as IPhysMotor).velocityAuthority;
                 hitStopCachedState = CreateHitStopCachedState(characterMotor, animator, playbackRateParam);
                 hitPauseTimer = hitStopDuration / attackSpeedStat;
                 inHitPause = true;
@@ -169,7 +167,7 @@ namespace Zaahen.Body.Primary
             }
             else
             {
-                if (characterMotor) characterMotor.velocity = Vector3.zero;
+                if (characterMotor) (characterMotor as IPhysMotor).velocityAuthority = Vector3.zero;
                 if (animator) animator.SetFloat(playbackRateParam, 0f);
             }
 

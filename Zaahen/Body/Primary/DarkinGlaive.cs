@@ -11,8 +11,8 @@ public class DarkinGlaiveState : MeleeAttackBase
 {
     public override void OnEnter()
     {
-        hitboxGroupName = "PrimaryGroup";
-
+        if (swingIndex == 2) isFinalSwing = true;
+        hitboxGroupName = !isFinalSwing ? "PrimaryGroup" : "Q3Group";
         damageType = DamageTypeCombo.GenericPrimary;
         //damageCoefficient = HenryStaticValues.swordDamageCoefficient;
         procCoefficient = 1f;
@@ -39,13 +39,18 @@ public class DarkinGlaiveState : MeleeAttackBase
         //swingEffectPrefab = HenryAssets.swordSwingEffect;
         //hitEffectPrefab = HenryAssets.swordHitImpactEffect;
         //impactSound = HenryAssets.swordHitSoundEvent.index;
-
         base.OnEnter();
     }
 
-    protected virtual void ModifyOverlapAttack(OverlapAttack attack)
+    protected override void ModifyOverlapAttack(OverlapAttack attack)
     {
         
+    }
+
+    public override void OnExit()
+    {
+        base.OnExit();
+        log.LogDebug($"Swingindex is {swingIndex}");
     }
 }
 
@@ -53,18 +58,19 @@ public class DarkinGlaive : Concentric, ISkill
 {
     async Task<SkillDef> ISkill.BuildObject()
     {
-        var skill = ScriptableObject.CreateInstance<SkillDef>();
+        var skill = ScriptableObject.CreateInstance<SteppedSkillDef>();
         skill.icon= (await LoadAsset<Sprite>("zaahenassets:DarkinGlaive1.png"));
         skill.skillName = "Primary";
         skill.skillNameToken = ZaahenAsset.tokenPrefix + "PRIMARY1_NAME";
         skill.skillDescriptionToken = ZaahenAsset.tokenPrefix + "PRIMARY1_DESCRIPTION";
         skill.activationStateMachineName = "Weapon";
-        skill.baseRechargeInterval = 4f;
+        skill.baseRechargeInterval = 0f;
         skill.beginSkillCooldownOnSkillEnd = true;
         skill.interruptPriority = InterruptPriority.Any;
-        skill.mustKeyPress = true;
+        skill.mustKeyPress = false;
         skill.cancelSprintingOnActivation = false;
         skill.keywordTokens = default;
+        skill.stepCount = 3;
         return skill;
     }
     
