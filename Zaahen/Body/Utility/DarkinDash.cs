@@ -15,7 +15,7 @@ class DarkinDashState : BaseZaahenState
 		private Vector3 flyVector;
 		public Vector3 effectPosition;
 		public Vector3 rayDir;
-		private float duration = 1.3f;
+		private float duration = 0.8f;
 		public static AnimationCurve flyCurve;
 		public bool wasJumpDown;
 		public static GameObject blinkPrefab;

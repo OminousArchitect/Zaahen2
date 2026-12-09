@@ -2,5 +2,5 @@
 
 public class ZaahenSkillFamilySecondary : Concentric, ISkillFamily
 {
-    public IEnumerable<Concentric> GetSkillAssets() => new Concentric[] { GetAsset<XinZhaoThrust>() };
+    public IEnumerable<Concentric> GetSkillAssets() => new Concentric[] { GetAsset<DreadedReturn>() };
 }
