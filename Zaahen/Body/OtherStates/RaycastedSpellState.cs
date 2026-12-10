@@ -6,7 +6,7 @@ public class RaycastedSpellState : BaseZaahenState
 {
     public RaycastHit lastHit;
     public bool didHit;
-    public virtual float duration => 5f;
+    public virtual float duration => 4f;
     public virtual float failedCastCooldown => 2f;
     public virtual bool requireFullCharge => false;
 
@@ -19,7 +19,7 @@ public class RaycastedSpellState : BaseZaahenState
     public override void FixedUpdate()
     {
         base.FixedUpdate();
-        if (isAuthority && (duration != 0 && fixedAge >= duration || !IsKeyDownAuthority()))
+        if (isAuthority && duration != 0 && fixedAge >= duration || inputBank.skill4.justPressed)
             outer.SetNextStateToMain();
     }
 
@@ -37,6 +37,6 @@ public class RaycastedSpellState : BaseZaahenState
             return;
         }
 
-        activatorSkillSlot.rechargeStopwatch = activatorSkillSlot.finalRechargeInterval - failedCastCooldown;
+        //activatorSkillSlot.rechargeStopwatch = activatorSkillSlot.finalRechargeInterval - failedCastCooldown;
     }
 }

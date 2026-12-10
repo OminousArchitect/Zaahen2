@@ -135,6 +135,7 @@ namespace Zaahen.Body
 			var bodyComponent = bodyPrefab.GetComponent<CharacterBody>();
 			var bodyHealthComponent = bodyPrefab.GetComponent<HealthComponent>();
 			bodyPrefab.GetComponent<CharacterBody>().vehicleIdleStateMachine = new EntityStateMachine[] { };
+			bodyPrefab.AddComponent<ZaahenBehaviour>();
 
 			//bodyHealthComponent.body = bodyComponent; this isn't actually set in the commando prefab
 

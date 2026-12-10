@@ -3,6 +3,7 @@ using RoR2;
 using RoR2.Projectile;
 using RoR2.Skills;
 using UnityEngine;
+using UnityEngine.Networking;
 using Zaahen.Body.OtherStates;
 
 namespace Zaahen.Body.Special;
@@ -11,14 +12,14 @@ namespace Zaahen.Body.Special;
 public class GrimDeliveranceWindUpState : BaseZaahenState //BeginArrowRain : BaseBeginArrowBarrage
 {
 	private Transform modelTransform;
-	public float basePrepDuration = 0.25f;
 	public float blinkDuration = 0.3f;
-	public float jumpCoefficient = 25f;
+	public float jumpCoefficient = 5f;
+	private float stateDuration = 0.25f;
 	public static GameObject blinkPrefab;
+	private Vector3 upwardMult = new Vector3(0.5f, 0.5f, 0.5f);
 
-	public Vector3 blinkVector = new Vector3(0f, 0.25f, 0f);
+	public Vector3 blinkVector = new Vector3(0f, 1f, 0f);
 	private Vector3 worldBlinkVector;
-	private float prepDuration;
 	private bool beginBlink;
 	private CharacterModel selfcharacterModel;
 	private HurtBoxGroup selfhurtboxGroup;
@@ -41,8 +42,7 @@ public class GrimDeliveranceWindUpState : BaseZaahenState //BeginArrowRain : Bas
 			selfcharacterModel = modelTransform.GetComponent<CharacterModel>();
 			selfhurtboxGroup = modelTransform.GetComponent<HurtBoxGroup>();
 		}
-		prepDuration = basePrepDuration / attackSpeedStat;
-		PlayAnimation("FullBody, Override", BeginArrowRainStateHash, BeginArrowRainParamHash, prepDuration);
+		//PlayAnimation("FullBody, Override", BeginArrowRainStateHash, BeginArrowRainParamHash, stateDuration);
 		if (base.characterMotor)
 		{
 			(characterMotor as IPhysMotor).velocityAuthority = Vector3.zero;
@@ -70,7 +70,7 @@ public class GrimDeliveranceWindUpState : BaseZaahenState //BeginArrowRain : Bas
 	public override void FixedUpdate()
 	{
 		base.FixedUpdate();
-		if (base.fixedAge >= prepDuration && !beginBlink)
+		if (base.fixedAge >= stateDuration && !beginBlink)
 		{
 			beginBlink = true;
 			CreateBlinkEffect(base.transform.position);
@@ -88,9 +88,9 @@ public class GrimDeliveranceWindUpState : BaseZaahenState //BeginArrowRain : Bas
 			(characterMotor as IPhysMotor).velocityAuthority = Vector3.zero;
 			base.characterMotor.rootMotion += worldBlinkVector * (base.characterBody.baseJumpPower * jumpCoefficient * GetDeltaTime());
 		}
-		if (base.fixedAge >= blinkDuration + prepDuration && base.isAuthority)
+		if (base.fixedAge >= 0.3f + stateDuration && base.isAuthority) //0.3f coeff is base from Huntress
 		{
-			outer.SetNextStateToMain();
+			outer.SetNextState(new GrimDeliveranceTargetState() {} );
 		}
 	}
 
@@ -128,59 +128,129 @@ public class GrimDeliveranceWindUpState : BaseZaahenState //BeginArrowRain : Bas
 				hurtBoxGroup.hurtBoxesDeactivatorCounter = hurtBoxesDeactivatorCounter;
 			}
 		}
-		if (arrowCluster)
-		{
-			arrowCluster.SetActive(value: false);
-		}
 		aimRequest?.Dispose();
 		base.OnExit();
 	}
 }
 
-public class GrimDeliveranceZoomState : IndicatorSpellState
+public class GrimDeliveranceTargetState : IndicatorSpellState
 {
-	public class TheGreatSealingState : IndicatorSpellState
+	
+	public EffectManagerHelper? chargeEffectInstance;
+	public static GameObject muzzleEffect;
+	private Vector3 currentPosition;
+	private Vector3 indicatorPosition;
+	private float lerpMoveTimeCoeff;
+	private MonoBehaviour behaviour;
+	public override float failedCastCooldown => 1f;
+	private uint soundID;
+
+	public override void OnEnter()
 	{
-		public EffectManagerHelper? chargeEffectInstance;
-		public static GameObject muzzleEffect;
-		private Vector3 currentPosition;
-		public override float duration => 10f;
-		public override float failedCastCooldown => 1f;
-		private uint soundID;
-		private GameObject indicator;
-
-		public override void Fire(Vector3 targetPosition)
+		base.OnEnter();
+		//var muzzleTransform = FindModelChild("MuzzleCenter");
+		//if (!muzzleTransform) return;
+		//soundID = AkSoundEngine.PostEvent(1275107278, base.gameObject);
+		//chargeEffectInstance = EffectManagerZaahen.GetAndActivatePooledEffect(muzzleEffect, muzzleTransform, true, new EffectData() { rootObject = muzzleTransform.gameObject, scale = 0.1f });
+		behaviour = characterBody.GetComponent<ZaahenBehaviour>();
+		if (isAuthority)
 		{
-			base.Fire(targetPosition);
-			
+			currentPosition = characterBody.corePosition;
+			lerpMoveTimeCoeff = (currentPosition - indicatorPosition).magnitude;
+			lerpMoveTimeCoeff = Util.Remap(lerpMoveTimeCoeff, 0f, 100f, 0.2f, 0.6f);
+			characterDirection.forward = indicatorPosition;
 		}
+	}
 
-		public override void OnEnter()
+	public override void FixedUpdate()
+	{
+		base.FixedUpdate();
+		characterMotor.Motor.SetPosition(this.transform.position);
+		(characterMotor as IPhysMotor).velocityAuthority = Vector3.zero; //freeze in air
+		 
+		if (isAuthority && duration != 0 && fixedAge >= duration || inputBank.skill4.justPressed)
 		{
-			base.OnEnter();
-			var muzzleTransform = FindModelChild("MuzzleCenter");
-			if (!muzzleTransform) return;
-			//soundID = AkSoundEngine.PostEvent(1275107278, base.gameObject);
-			chargeEffectInstance = EffectManagerZaahen.GetAndActivatePooledEffect(muzzleEffect, muzzleTransform,
-				true, new EffectData() { rootObject = muzzleTransform.gameObject, scale = 0.1f });
 			
-			if (isAuthority)
+			outer.SetNextState(new GrimDeliveranceZoomState()
 			{
-				currentPosition = characterBody.corePosition;
-				indicatorPosition = ballPosition;
-				duration = (currentPosition - storedPosition).magnitude;
-				duration = Util.Remap(duration, 0f, 100f, 0.2f, 0.6f);
-				characterDirection.forward = storedPosition;
+				lerpTimeCoeff = lerpMoveTimeCoeff,
+				currentPos = currentPosition,
+				targetPos = ummPosition
+			});
+		}
+	}
+
+	public override void OnExit()
+	{
+		base.OnExit();
+		if (chargeEffectInstance != null) chargeEffectInstance.ReturnToPool();
+		//AkSoundEngine.StopPlayingID(soundID);
+		//EffectManager.SimpleMuzzleFlash(Concentric.GetEffect<SealingMuzzleFlash>().WaitForCompletion(), gameObject, "MuzzleCenter", false);
+	}
+	
+}
+
+public class GrimDeliveranceZoomState : BaseZaahenState
+{
+	public Vector3 currentPos;
+	public Vector3 targetPos;
+	public float lerpTimeCoeff;
+	private bool zoomed;
+
+	public override void OnExit()
+	{
+		base.OnExit();
+		if (base.characterMotor)
+		{
+			base.characterMotor.disableAirControlUntilCollision = false; //Huntress blink uses this idk if we need it
+		}
+	}
+
+	public override void FixedUpdate()
+	{
+		base.FixedUpdate();
+
+		if (base.characterMotor && base.characterDirection)
+		{
+			(characterMotor as IPhysMotor).velocityAuthority = Vector3.zero;
+
+			if (!zoomed)
+			{
+				SetPosition(Vector3.Lerp(currentPos, targetPos, base.fixedAge / lerpTimeCoeff));
+				/*if (!waterFx)
+				{
+					waterFx = EffectManagerKamunagi.GetAndActivatePooledEffect(Concentric.GetEffect<WaterPassageEffect>().WaitForCompletion(), vfxTransform, true,
+						new EffectData() { rootObject = vfxTransform.gameObject });
+				}*/
 			}
 		}
-
-		public override void OnExit()
+			
+		if (fixedAge >= lerpTimeCoeff && base.isAuthority)
 		{
-			base.OnExit();
-			if (chargeEffectInstance != null) chargeEffectInstance.ReturnToPool();
-			//AkSoundEngine.StopPlayingID(soundID);
-			//EffectManager.SimpleMuzzleFlash(Concentric.GetEffect<SealingMuzzleFlash>().WaitForCompletion(), gameObject, "MuzzleCenter", false);
+			zoomed = true;
+			outer.SetNextStateToMain();
 		}
+	}
+	
+	private void SetPosition(Vector3 newPosition)
+	{
+		if (characterMotor)
+		{
+			characterMotor.Motor.SetPositionAndRotation(newPosition, Quaternion.identity, true);
+		}
+	}
+	public override void OnSerialize(NetworkWriter writer)
+	{
+		base.OnSerialize(writer);
+		writer.Write(targetPos);
+		writer.Write(currentPos);
+	}
+
+	public override void OnDeserialize(NetworkReader reader)
+	{
+		base.OnDeserialize(reader);
+		targetPos = reader.ReadVector3();
+		currentPos = reader.ReadVector3();
 	}
 }
 
@@ -209,5 +279,11 @@ public class GrimDeliverance : Concentric, ISkill
         return skill;
     }
     
-    IEnumerable<Type> ISkill.GetEntityStates() => new[] { typeof(GrimDeliveranceWindUpState) };
+    IEnumerable<Type> ISkill.GetEntityStates() => new[]
+    {
+	    typeof(GrimDeliveranceWindUpState), 
+	    typeof(GrimDeliveranceTargetState), 
+	    typeof(GrimDeliveranceZoomState)
+	    
+    };
 }
