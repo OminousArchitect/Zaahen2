@@ -152,13 +152,6 @@ public class GrimDeliveranceTargetState : IndicatorSpellState
 		//soundID = AkSoundEngine.PostEvent(1275107278, base.gameObject);
 		//chargeEffectInstance = EffectManagerZaahen.GetAndActivatePooledEffect(muzzleEffect, muzzleTransform, true, new EffectData() { rootObject = muzzleTransform.gameObject, scale = 0.1f });
 		behaviour = characterBody.GetComponent<ZaahenBehaviour>();
-		if (isAuthority)
-		{
-			currentPosition = characterBody.corePosition;
-			lerpMoveTimeCoeff = (currentPosition - indicatorPosition).magnitude;
-			lerpMoveTimeCoeff = Util.Remap(lerpMoveTimeCoeff, 0f, 100f, 0.2f, 0.6f);
-			characterDirection.forward = indicatorPosition;
-		}
 	}
 
 	public override void FixedUpdate()
@@ -172,9 +165,7 @@ public class GrimDeliveranceTargetState : IndicatorSpellState
 			
 			outer.SetNextState(new GrimDeliveranceZoomState()
 			{
-				lerpTimeCoeff = lerpMoveTimeCoeff,
-				currentPos = currentPosition,
-				targetPos = indicatorPosition
+				targetPos = lastHit.point,
 			});
 		}
 	}
@@ -196,6 +187,18 @@ public class GrimDeliveranceZoomState : BaseZaahenState
 	public float lerpTimeCoeff;
 	private bool zoomed;
 
+	public override void OnEnter()
+	{
+		base.OnEnter();
+		if (isAuthority)
+		{
+			currentPos = characterBody.corePosition;
+			lerpTimeCoeff = (currentPos - targetPos).magnitude;
+			lerpTimeCoeff = Util.Remap(lerpTimeCoeff, 0f, 100f, 0.2f, 0.6f);
+			characterDirection.forward = targetPos;
+		}
+	}
+
 	public override void OnExit()
 	{
 		base.OnExit();
@@ -215,7 +218,8 @@ public class GrimDeliveranceZoomState : BaseZaahenState
 
 			if (!zoomed)
 			{
-				SetPosition(Vector3.Lerp(currentPos, targetPos, base.fixedAge / lerpTimeCoeff));
+				var dontclipintotheground = targetPos + (Vector3.up * 1);
+				SetPosition(Vector3.Lerp(currentPos, dontclipintotheground, base.fixedAge / lerpTimeCoeff));
 				/*if (!waterFx)
 				{
 					waterFx = EffectManagerKamunagi.GetAndActivatePooledEffect(Concentric.GetEffect<WaterPassageEffect>().WaitForCompletion(), vfxTransform, true,

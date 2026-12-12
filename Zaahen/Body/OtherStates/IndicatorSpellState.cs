@@ -18,7 +18,6 @@ public class IndicatorSpellState : RaycastedSpellState
             {
                 indicator = UnityEngine.Object.Instantiate(EntityStates.Huntress.ArrowRain.areaIndicatorPrefab);
                 indicator.transform.localScale = Vector3.one * indicatorScale;
-                indicatorPosition = indicator.transform.position;
             }
 
             indicator.transform.position = lastHit.point;
