@@ -139,7 +139,6 @@ public class GrimDeliveranceTargetState : IndicatorSpellState
 	public EffectManagerHelper? chargeEffectInstance;
 	public static GameObject muzzleEffect;
 	private Vector3 currentPosition;
-	private Vector3 indicatorPosition;
 	private float lerpMoveTimeCoeff;
 	private MonoBehaviour behaviour;
 	public override float failedCastCooldown => 1f;
@@ -175,7 +174,7 @@ public class GrimDeliveranceTargetState : IndicatorSpellState
 			{
 				lerpTimeCoeff = lerpMoveTimeCoeff,
 				currentPos = currentPosition,
-				targetPos = ummPosition
+				targetPos = indicatorPosition
 			});
 		}
 	}

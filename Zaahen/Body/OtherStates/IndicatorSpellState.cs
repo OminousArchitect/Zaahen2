@@ -6,7 +6,7 @@ public class IndicatorSpellState : RaycastedSpellState
 {
     public virtual float indicatorScale => 3f;
     internal GameObject? indicator;
-    public Vector3 ummPosition;
+    public Vector3 indicatorPosition;
     private bool wasActive;
 
     public override void Update()
@@ -18,7 +18,7 @@ public class IndicatorSpellState : RaycastedSpellState
             {
                 indicator = UnityEngine.Object.Instantiate(EntityStates.Huntress.ArrowRain.areaIndicatorPrefab);
                 indicator.transform.localScale = Vector3.one * indicatorScale;
-                ummPosition = indicator.transform.position;
+                indicatorPosition = indicator.transform.position;
             }
 
             indicator.transform.position = lastHit.point;
