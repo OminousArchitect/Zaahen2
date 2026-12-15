@@ -55,11 +55,6 @@ namespace Zaahen
 
 		public static BodyIndex vultureIndex;
 		public static BodyIndex pestIndex;
-		public static DamageAPI.ModdedDamageType Denebokshiri;
-		public static DamageAPI.ModdedDamageType TwinsReaver;
-		public static DamageAPI.ModdedDamageType Uitsalnemetia;
-		public static DamageAPI.ModdedDamageType CurseFlames;
-		public static DamageAPI.ModdedDamageType SobuGekishoha;
 
 		public void Awake()
 		{
@@ -77,13 +72,13 @@ namespace Zaahen
 			Language.collectLanguageRootFolders += 
 				folders => folders.Add(System.IO.Path.Combine(pluginPath, "Language"));
 
-			/*log.LogDebug("Caching BodyIndexes");
+			log.LogDebug("Caching BodyIndexes");
 			RoR2Application.onLoad += () =>
 			{
 				vultureIndex = BodyCatalog.FindBodyIndex("VultureBody");
 				pestIndex = BodyCatalog.FindBodyIndex(
 					"FlyingVerminBody"); //cache these like KatarinaMod, because I need all flying enemies, and these guys have isFlying set to false
-			};*/
+			};
 
 			/*Denebokshiri = DamageAPI.ReserveDamageType();
 			TwinsReaver = DamageAPI.ReserveDamageType();

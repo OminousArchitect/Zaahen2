@@ -9,6 +9,9 @@ namespace Zaahen.Body.Primary;
 
 public class DarkinGlaiveState : MeleeAttackBase
 {
+    private float timer;
+    private Animator animator;
+    private bool comboDone;
     public override void OnEnter()
     {
         if (swingIndex == 2) isFinalSwing = true;
@@ -18,19 +21,35 @@ public class DarkinGlaiveState : MeleeAttackBase
         procCoefficient = 1f;
         pushForce = 300f;
         bonusForce = Vector3.zero;
-        baseDuration = 1f;
+        animator = GetModelAnimator();
+        comboDone = false;
+        animator.SetBool("isAttacking", true);
 
+        switch (swingIndex)
+        {
+            case 0:
+                attackStartPercentTime = 0.35f;
+                attackEndPercentTime = 0.4f;
+                animator.SetInteger("animSwingIndex", 1);
+                break;
+            case 1:
+                attackStartPercentTime = 0.35f;
+                attackEndPercentTime = 0.4f;
+                animator.SetInteger("animSwingIndex", 2);
+                break;
+            case 2:
+                attackStartPercentTime = 0.35f;
+                attackEndPercentTime = 0.4f;
+                animator.SetInteger("animSwingIndex", 3);
+                break;
+        }
         //0-1 multiplier of baseduration, used to time when the hitbox is out (usually based on the run time of the animation)
         //for example, if attackStartPercentTime is 0.5, the attack will start hitting halfway through the ability. if baseduration is 3 seconds, the attack will start happening at 1.5 seconds
-        attackStartPercentTime = 0.2f;
+        attackStartPercentTime = 0.3f;
         attackEndPercentTime = 0.4f;
 
         //this is the point at which the attack can be interrupted by itself, continuing a combo
-        earlyExitPercentTime = 0.6f;
-
-        hitStopDuration = 0.012f;
-        attackRecoil = 0.5f;
-        hitHopVelocity = 4f;
+        earlyExitPercentTime = 0.7f;
 
         swingSoundString = "HenrySwordSwing";
         hitSoundString = "";
@@ -42,15 +61,44 @@ public class DarkinGlaiveState : MeleeAttackBase
         base.OnEnter();
     }
 
+    protected override void PlayAttackAnimation()
+    {
+        switch (swingIndex)
+        {
+            case 0:
+                PlayAnimation("FullBody, Override", "Primary" + (1+ swingIndex), playbackRateParam, 0.7f, 0.07f);
+                break;
+            case 1:
+                PlayAnimation("FullBody, Override", "Primary" + (1+ swingIndex), playbackRateParam, duration, 0.1f);
+                break;
+            case 2:
+                PlayAnimation("FullBody, Override", "Primary" + (1+ swingIndex), playbackRateParam, 0.7f, 0.1f);
+                break;
+        }
+    }
+
     protected override void ModifyOverlapAttack(OverlapAttack attack)
     {
         
     }
 
+    public override void FixedUpdate()
+    {
+        base.FixedUpdate();
+        timer += Time.fixedDeltaTime;
+        log.LogDebug($"{timer}");
+        log.LogDebug($"isAttacking is {animator.GetBool("isAttacking")}");
+        log.LogDebug($"animatorSwing {animator.GetInteger("animSwingIndex")}");
+
+        if (timer >= 0.5f)
+        {
+            animator.SetBool("isAttacking", false); 
+        }
+    }
+
     public override void OnExit()
     {
         base.OnExit();
-        log.LogDebug($"Swingindex is {swingIndex}");
     }
 }
 

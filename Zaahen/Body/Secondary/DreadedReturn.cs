@@ -28,7 +28,7 @@ public class DreadedReturnState : MeleeAttackBase
         base.OnEnter();
         RaycastHit raycastHit;
         ray = GetAimRay();
-        if (Physics.SphereCast(ray, 3f, out raycastHit, distance, LayerIndex.world.mask | LayerIndex.entityPrecise.mask))
+        if (Physics.SphereCast(ray, 5f, out raycastHit, distance, LayerIndex.world.mask | LayerIndex.entityPrecise.mask))
         {
             hitpoint = raycastHit.point;
             SearchAndDamage();
@@ -96,15 +96,15 @@ public class DreadedReturnState : MeleeAttackBase
 public class DreadedReturnMoveEnemiesState : BaseZaahenState
 {
 	public (Vector3, HealthComponent)[] hurtBoxes;
-	public Vector3 forceFieldPosition;
 	private float damageCoeff;
 	private float forceAmount = -2f;
+	private float flyingforceAmount = -2.5f;
 	private float duration = 0.6f;
+	private Vector3 forceMagnitude;
 
 	public override void OnSerialize(NetworkWriter writer)
 	{
 		base.OnSerialize(writer);
-		writer.Write(forceFieldPosition);
 		writer.Write(hurtBoxes.Length);
 		foreach (var (position, healthComponent) in hurtBoxes)
 		{
@@ -116,7 +116,6 @@ public class DreadedReturnMoveEnemiesState : BaseZaahenState
 	public override void OnDeserialize(NetworkReader reader)
 	{
 		base.OnDeserialize(reader);
-		forceFieldPosition = reader.ReadVector3();
 		var length = reader.ReadInt32();
 		hurtBoxes = new (Vector3, HealthComponent)[length];
 		for (var i = 0; i < length; i++)
@@ -131,6 +130,8 @@ public class DreadedReturnMoveEnemiesState : BaseZaahenState
 		base.OnEnter();
 		if (!NetworkServer.active) return;
 		//AkSoundEngine.PostEvent(1404898110, base.gameObject);
+		if (hurtBoxes.Length == 0) return;
+		PlayAnimation("FullBody, Override", "W Pull");
 		foreach (var (position, healthComponent) in hurtBoxes)
 		{
 			if (healthComponent == this.healthComponent || !healthComponent.body) continue;
@@ -144,11 +145,18 @@ public class DreadedReturnMoveEnemiesState : BaseZaahenState
 			{
 				mass = ((IPhysMotor)rigidMotor).mass;
 			}
-
+			//test for flying enemies to give them more force
+			bool isFlying = healthComponent.body.isFlying;
+			bool isVulture = healthComponent.body.bodyIndex == vultureIndex;
+			bool isPest = healthComponent.body.bodyIndex == pestIndex;
+			Vector3 groundenemyforce = (healthComponent.body.footPosition - characterBody.footPosition) * mass * forceAmount; //-2
+			Vector3 flyingenemyforce = (healthComponent.body.footPosition - characterBody.footPosition) * mass * flyingforceAmount;
+			forceMagnitude = isFlying || isVulture || isPest ? flyingenemyforce : groundenemyforce;
+			//
 			var damageInfo = new DamageInfo();
 			damageInfo.damage = damageStat * damageCoeff;
 			// might need to network this too, if it feels inconsistent on multiplayer
-			damageInfo.force = (healthComponent.body.footPosition - characterBody.footPosition) * mass * forceAmount;
+			damageInfo.force = forceMagnitude;
 			damageInfo.canRejectForce = false;
 			damageInfo.position = position;
 			damageInfo.inflictor = gameObject;

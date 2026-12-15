@@ -23,7 +23,7 @@ namespace Zaahen.Body.Primary
         protected float attackStartPercentTime = 0.2f;
         protected float attackEndPercentTime = 0.4f;
         protected float earlyExitPercentTime = 0.4f;
-        protected float hitStopDuration = 0.012f;
+        protected float hitStopDuration = 0.02f;
         protected float attackRecoil = 0.75f;
         protected float hitHopVelocity = 4f;
         protected string swingSoundString = "";
@@ -80,7 +80,7 @@ namespace Zaahen.Body.Primary
 
         protected virtual void PlayAttackAnimation()
         {
-            PlayCrossfade("Gesture, Override", "Slash" + (1 + swingIndex), playbackRateParam, duration, 0.05f);
+            
         }
 
         public override void OnExit()
